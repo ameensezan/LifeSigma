@@ -1,0 +1,34 @@
+# Gradle
+.gradle/
+**/build/
+.kotlin/
+
+# Local configuration
+local.properties
+.env
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+.DS_Store
+
+# Android build / native
+/captures/
+/.externalNativeBuild/
+/.cxx/
+
+# Signing / local keys
+debug.keystore
+*.jks
+*.keystore
+
+# Firebase / local development
+# google-services.json is intentionally NOT ignored because
+# this is a private LifeSigma repository and the Firebase Android
+# project configuration is required for synchronization.
+#
+# NEVER commit API keys, service-account credentials, or other
+# private secrets.
+
+# Generated / temporary
+*.log

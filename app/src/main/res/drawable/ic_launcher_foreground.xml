@@ -1,0 +1,38 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Sigma Core Symbol (Capital Greek Sigma: Σ) -->
+    <path
+        android:strokeWidth="6"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M74,33 L36,33 L54,54 L36,75 L74,75" />
+    
+    <!-- Top accent marker (Define / Target) -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M74,33 m-4,0 a4,4 0 1,1 8,0 a4,4 0 1,1 -8,0" />
+
+    <!-- Center vertex accent (Analyze / RCA) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,54 m-4,0 a4,4 0 1,1 8,0 a4,4 0 1,1 -8,0" />
+
+    <!-- Bottom accent marker (Control / Stability) -->
+    <path
+        android:fillColor="#6366F1"
+        android:pathData="M74,75 m-4,0 a4,4 0 1,1 8,0 a4,4 0 1,1 -8,0" />
+
+    <!-- Left loop curve representing continuous feedback -->
+    <path
+        android:strokeWidth="2.5"
+        android:strokeColor="#94A3B8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M36,38 C26,45 26,63 36,70" />
+</vector>

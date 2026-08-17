@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "145937409668",
+    "project_id": "lifesigma-dcd30",
+    "storage_bucket": "lifesigma-dcd30.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:145937409668:android:fdebe62845fada2f7b84d1",
+        "android_client_info": {
+          "package_name": "com.aistudio.lifesigma.ci98p"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAz9Mqh9icfVZI4W1RTYYUntr3Bvwz-IRY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
