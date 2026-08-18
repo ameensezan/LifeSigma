@@ -173,7 +173,7 @@ class GeminiProviderTest {
 
     @Test
     fun testCentralizedModelNameConfiguration() {
-        assertEquals("gemini-2.5-flash", AIConfig.DEFAULT_MODEL_NAME)
+        assertEquals("gemini-3.6-flash", AIConfig.DEFAULT_MODEL_NAME)
     }
 
     @Test
@@ -205,7 +205,7 @@ class GeminiProviderTest {
         val rateLimit = FirebaseConfigDetector.classifyError(RuntimeException("429 Resource exhausted: quota exceeded"))
         assertEquals(CloudErrorCategory.RATE_LIMIT, rateLimit)
 
-        val notFound = FirebaseConfigDetector.classifyError(RuntimeException("404 Model not found: gemini-2.5-flash"))
+        val notFound = FirebaseConfigDetector.classifyError(RuntimeException("404 Model not found: gemini-3.6-flash"))
         assertEquals(CloudErrorCategory.MODEL_NOT_FOUND, notFound)
 
         val network = FirebaseConfigDetector.classifyError(RuntimeException("UnknownHostException: Unable to resolve host"))

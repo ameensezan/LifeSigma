@@ -1,7 +1,7 @@
 package com.example.core.ai
 
 object AIConfig {
-    const val DEFAULT_MODEL_NAME: String = "gemini-2.5-flash"
+    const val DEFAULT_MODEL_NAME: String = "gemini-3.6-flash"
 }
 
 enum class AIProviderState(val label: String, val description: String) {

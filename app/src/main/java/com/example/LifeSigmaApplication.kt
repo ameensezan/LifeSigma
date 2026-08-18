@@ -2,9 +2,12 @@ package com.example
 
 import android.app.Application
 import android.util.Log
-import com.google.firebase.FirebaseApp
 import com.example.data.local.LifeSigmaDatabase
 import com.example.data.repository.LifeSigmaRepository
+import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.appcheck.AppCheckProviderFactory
+import com.google.firebase.appcheck.appCheck
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
@@ -20,6 +23,18 @@ class LifeSigmaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        if (BuildConfig.DEBUG) {
+            try {
+                val debugFactoryClass = Class.forName("com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory")
+                val getInstanceMethod = debugFactoryClass.getMethod("getInstance")
+                val factory = getInstanceMethod.invoke(null) as AppCheckProviderFactory
+                Firebase.appCheck.installAppCheckProviderFactory(factory)
+                Log.i("LifeSigmaApp", "Firebase App Check Debug Provider installed.")
+            } catch (e: Throwable) {
+                Log.w("LifeSigmaApp", "App Check debug provider initialization: ${e.message}")
+            }
+        }
 
         try {
             if (FirebaseApp.getApps(this).isNotEmpty()) {

@@ -7,6 +7,7 @@ import com.example.core.safety.SafetyGuardian
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.withTimeoutOrNull
@@ -53,7 +54,9 @@ class GeminiProvider(
 
         val startTime = System.currentTimeMillis()
         return try {
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
@@ -169,7 +172,9 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
@@ -243,7 +248,9 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
@@ -299,7 +306,9 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
@@ -348,7 +357,9 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
@@ -398,7 +409,9 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
@@ -453,7 +466,9 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
@@ -503,7 +518,9 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
@@ -556,7 +573,9 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val generativeModel: GenerativeModel = Firebase.ai.generativeModel(
+            val generativeModel: GenerativeModel = Firebase.ai(
+                backend = GenerativeBackend.googleAI()
+            ).generativeModel(
                 modelName = defaultModelName,
                 generationConfig = generationConfig {
                     temperature = 0.2f
