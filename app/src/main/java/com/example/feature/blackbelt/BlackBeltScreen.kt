@@ -314,16 +314,33 @@ fun BlackBeltResponseCard(msg: ChatMessage) {
                 }
 
                 msg.aiResponse?.let { resp ->
+                    val (badgeText, badgeBg, badgeTextColor) = when {
+                        resp.provider == "safety_guardian" -> Triple(
+                            "SAFETY BLOCKED",
+                            MaterialTheme.colorScheme.errorContainer,
+                            MaterialTheme.colorScheme.error
+                        )
+                        resp.fallbackUsed -> Triple(
+                            "MOCK FALLBACK (${resp.fallbackReason ?: "OFFLINE"})",
+                            MinimalSurfaceVariant,
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        else -> Triple(
+                            "LIVE GEMINI (${resp.model})",
+                            PrimaryPurpleContainer,
+                            PrimaryPurple
+                        )
+                    }
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = if (resp.fallbackUsed) MinimalSurfaceVariant else PrimaryPurpleContainer
+                        color = badgeBg
                     ) {
                         Text(
-                            text = if (resp.fallbackUsed) "LOCAL" else "CLOUD",
+                            text = badgeText,
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (resp.fallbackUsed) MaterialTheme.colorScheme.onSurfaceVariant else PrimaryPurple,
+                            color = badgeTextColor,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

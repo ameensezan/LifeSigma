@@ -25,11 +25,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 class GeminiProvider(
     private val fallbackProvider: LifeSigmaAI = MockProvider(),
     private val defaultModelName: String = AIConfig.DEFAULT_MODEL_NAME,
-    private val requestTimeoutMs: Long = 12000L
+    private val requestTimeoutMs: Long = CHAT_REQUEST_TIMEOUT_MS,
+    private val diagnosticTimeoutMs: Long = DIAGNOSTIC_REQUEST_TIMEOUT_MS
 ) : LifeSigmaAI {
 
     companion object {
         private const val TAG = "GeminiProvider"
+        const val CHAT_REQUEST_TIMEOUT_MS: Long = 30_000L
+        const val DIAGNOSTIC_REQUEST_TIMEOUT_MS: Long = 15_000L
     }
 
     private fun isFirebaseAvailable(): Boolean {
@@ -78,7 +81,7 @@ class GeminiProvider(
                 }
             """.trimIndent()
 
-            val responseText: String? = withTimeoutOrNull(requestTimeoutMs) {
+            val responseText: String? = withTimeoutOrNull(diagnosticTimeoutMs) {
                 val result = generativeModel.generateContent(minimalTestPrompt)
                 result.text
             }
@@ -87,6 +90,7 @@ class GeminiProvider(
 
             if (!responseText.isNullOrBlank()) {
                 val parsed = AIResponseParser.parseChatResponse(responseText, "Diagnostic test", "DEFINE")
+                Log.i(TAG, "[Cloud Verification] SUCCESS | Provider: firebase-gemini | Model: $defaultModelName | Latency: ${latency}ms")
                 CloudDiagnosticResult(
                     provider = "firebase-gemini",
                     model = defaultModelName,
@@ -97,19 +101,20 @@ class GeminiProvider(
                     structuredSample = parsed.structuredAnalysis
                 )
             } else {
+                Log.w(TAG, "[Cloud Verification] TIMEOUT | Provider: firebase-gemini | Model: $defaultModelName | Latency: ${latency}ms")
                 CloudDiagnosticResult(
                     provider = "firebase-gemini",
                     model = defaultModelName,
                     success = false,
                     latencyMs = latency,
                     errorCategory = CloudErrorCategory.TIMEOUT,
-                    errorMessage = "Gemini Cloud request timed out after ${requestTimeoutMs}ms."
+                    errorMessage = "Gemini Cloud request timed out after ${diagnosticTimeoutMs}ms."
                 )
             }
         } catch (e: Throwable) {
             val latency = System.currentTimeMillis() - startTime
             val classifiedCategory = FirebaseConfigDetector.classifyError(e)
-            Log.e(TAG, "Cloud diagnostic verification failed: ${e.message} [Category: $classifiedCategory]")
+            Log.e(TAG, "[Cloud Verification] FAILURE | Provider: firebase-gemini | Model: $defaultModelName | Category: $classifiedCategory | Error: ${e.javaClass.simpleName}: ${e.message} | Latency: ${latency}ms")
             CloudDiagnosticResult(
                 provider = "firebase-gemini",
                 model = defaultModelName,
@@ -122,8 +127,10 @@ class GeminiProvider(
     }
 
     override suspend fun chat(request: AIRequest): AIResponse {
+        val totalStartTime = System.currentTimeMillis()
         val safetyCheck = SafetyGuardian.validatePrompt(request.userPrompt)
         if (!safetyCheck.isSafe) {
+            Log.w(TAG, "[Chat Diagnostic] Provider: SAFETY_GUARDIAN | Model: $defaultModelName | Blocked: true | Reason: ${safetyCheck.reason} | Query: ${request.userPrompt.take(50)}")
             return AIResponse(
                 content = safetyCheck.reason ?: "Safety Guardian policy triggered.",
                 evidenceItems = listOf(
@@ -141,7 +148,8 @@ class GeminiProvider(
         }
 
         if (!isFirebaseAvailable()) {
-            Log.i(TAG, "Firebase not initialized. Executing deterministic Black Belt mock fallback.")
+            val latency = System.currentTimeMillis() - totalStartTime
+            Log.i(TAG, "[Chat Diagnostic] Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: FIREBASE_UNCONFIGURED | Latency: ${latency}ms | Query: ${request.userPrompt.take(50)}")
             val mockResponse = fallbackProvider.chat(request)
             return mockResponse.copy(
                 provider = "mock",
@@ -185,12 +193,16 @@ class GeminiProvider(
                 }
             )
 
+            val startTimeCloud = System.currentTimeMillis()
             val responseText: String? = withTimeoutOrNull(requestTimeoutMs) {
                 val result = generativeModel.generateContent(promptWithSchema)
                 result.text
             }
+            val cloudLatency = System.currentTimeMillis() - startTimeCloud
+            val totalLatency = System.currentTimeMillis() - totalStartTime
 
             if (!responseText.isNullOrBlank()) {
+                Log.i(TAG, "[Chat Diagnostic] Provider: GEMINI (LIVE) | Model: $defaultModelName | FallbackUsed: false | CloudLatency: ${cloudLatency}ms | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
                 val parsed = AIResponseParser.parseChatResponse(responseText, request.userPrompt, request.phase)
                 parsed.copy(
                     provider = "firebase-gemini",
@@ -199,7 +211,7 @@ class GeminiProvider(
                     fallbackReason = null
                 )
             } else {
-                Log.w(TAG, "Gemini response timed out or returned empty. Engaging fallback.")
+                Log.w(TAG, "[Chat Diagnostic] Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: TIMEOUT | CloudLatency: ${cloudLatency}ms | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
                 val mockResponse = fallbackProvider.chat(request)
                 mockResponse.copy(
                     provider = "mock",
@@ -209,8 +221,9 @@ class GeminiProvider(
                 )
             }
         } catch (e: Throwable) {
+            val totalLatency = System.currentTimeMillis() - totalStartTime
             val classified = FirebaseConfigDetector.classifyError(e)
-            Log.e(TAG, "Gemini API error during chat execution: ${e.message} [Category: $classified]. Using resilient fallback.")
+            Log.e(TAG, "[Chat Diagnostic] Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: ${classified.name} | Error: ${e.javaClass.simpleName}: ${e.message} | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
             val mockResponse = fallbackProvider.chat(request)
             mockResponse.copy(
                 provider = "mock",
