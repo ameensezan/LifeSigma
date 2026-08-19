@@ -79,6 +79,102 @@ class BlackBeltOrchestratorTest {
     }
 
     @Test
+    fun testGeneralQueryIntentRouting() {
+        val improveContextWithExperiment = baseContext.copy(
+            phase = "IMPROVE",
+            activeExperimentHypothesis = "Dock phone outside bedroom at 10:00 PM"
+        )
+
+        // General queries must route to GENERAL_COACHING even when active project is in IMPROVE phase
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("What is 2 + 2?", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("What is the capital of France?", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("Explain photosynthesis.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("Hello", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("Good morning", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("Tell me a joke.", improveContextWithExperiment)
+        )
+    }
+
+    @Test
+    fun testExplicitDMAICQueries() {
+        val improveContextWithExperiment = baseContext.copy(
+            phase = "IMPROVE",
+            activeExperimentHypothesis = "Dock phone outside bedroom at 10:00 PM"
+        )
+
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("Analyze my experiment.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("Evaluate whether the intervention worked.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.DEFINE_CTQ,
+            BlackBeltOrchestrator.classifyIntent("Generate a CTQ for morning energy.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.ROOT_CAUSE,
+            BlackBeltOrchestrator.classifyIntent("Perform root cause analysis.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.FMEA,
+            BlackBeltOrchestrator.classifyIntent("Create an FMEA.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.DESIGN_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("Design an experiment.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.WEEKLY_REVIEW,
+            BlackBeltOrchestrator.classifyIntent("Review my weekly results.", improveContextWithExperiment)
+        )
+    }
+
+    @Test
+    fun testGeneralCoachingPromptMinimization() {
+        val prompt = BlackBeltOrchestrator.assembleIntentPrompt(
+            BlackBeltIntent.GENERAL_COACHING,
+            "What is 2 + 2?",
+            baseContext
+        )
+
+        assertEquals("User Query: What is 2 + 2?", prompt)
+        assertFalse(prompt.contains("Daily Deep Work"))
+        assertFalse(prompt.contains("Identified Friction Drivers"))
+        assertFalse(prompt.contains("Intent: GENERAL_COACHING"))
+    }
+
+    @Test
     fun testPromptAssemblyContainsIntentInformation() {
         val prompt = BlackBeltOrchestrator.assembleIntentPrompt(
             BlackBeltIntent.ROOT_CAUSE,

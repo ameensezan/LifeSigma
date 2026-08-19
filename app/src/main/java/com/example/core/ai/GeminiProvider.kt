@@ -147,9 +147,11 @@ class GeminiProvider(
             )
         }
 
+        val intent = BlackBeltOrchestrator.classifyIntent(request.userPrompt, request.projectContext)
+
         if (!isFirebaseAvailable()) {
             val latency = System.currentTimeMillis() - totalStartTime
-            Log.i(TAG, "[Chat Diagnostic] Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: FIREBASE_UNCONFIGURED | Latency: ${latency}ms | Query: ${request.userPrompt.take(50)}")
+            Log.i(TAG, "[Chat Diagnostic] Intent: ${intent.name} | Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: FIREBASE_UNCONFIGURED | Latency: ${latency}ms | Query: ${request.userPrompt.take(50)}")
             val mockResponse = fallbackProvider.chat(request)
             return mockResponse.copy(
                 provider = "mock",
@@ -160,25 +162,39 @@ class GeminiProvider(
         }
 
         return try {
-            val intent = BlackBeltOrchestrator.classifyIntent(request.userPrompt, request.projectContext)
             val systemInstructionText = BlackBeltOrchestrator.buildSystemInstruction(intent)
             val intentPrompt = BlackBeltOrchestrator.assembleIntentPrompt(intent, request.userPrompt, request.projectContext)
 
-            val promptWithSchema = """
-                $intentPrompt
+            val promptWithSchema = if (intent == BlackBeltIntent.GENERAL_COACHING) {
+                """
+                    $intentPrompt
 
-                Respond with a valid JSON object matching this schema exactly:
-                {
-                  "status": "complete",
-                  "facts": ["Fact 1 based on provided data", "Fact 2 based on provided data"],
-                  "inferences": ["Inference 1", "Inference 2"],
-                  "hypotheses": ["Hypothesis 1", "Hypothesis 2"],
-                  "recommendations": ["Recommendation 1", "Recommendation 2"],
-                  "confidence": 0.88,
-                  "missingInformation": ["Any missing telemetry needed for full DMAIC validation"],
-                  "nextAction": "Clear single next physical step"
-                }
-            """.trimIndent()
+                    Respond with a valid JSON object matching this schema:
+                    {
+                      "status": "complete",
+                      "answer": "Direct, accurate, concise answer or response to the user query",
+                      "facts": [],
+                      "recommendations": [],
+                      "confidence": 0.95
+                    }
+                """.trimIndent()
+            } else {
+                """
+                    $intentPrompt
+
+                    Respond with a valid JSON object matching this schema exactly:
+                    {
+                      "status": "complete",
+                      "facts": ["Fact 1 based on provided data", "Fact 2 based on provided data"],
+                      "inferences": ["Inference 1", "Inference 2"],
+                      "hypotheses": ["Hypothesis 1", "Hypothesis 2"],
+                      "recommendations": ["Recommendation 1", "Recommendation 2"],
+                      "confidence": 0.88,
+                      "missingInformation": ["Any missing telemetry needed for full DMAIC validation"],
+                      "nextAction": "Clear single next physical step"
+                    }
+                """.trimIndent()
+            }
 
             val generativeModel: GenerativeModel = Firebase.ai(
                 backend = GenerativeBackend.googleAI()
@@ -202,8 +218,8 @@ class GeminiProvider(
             val totalLatency = System.currentTimeMillis() - totalStartTime
 
             if (!responseText.isNullOrBlank()) {
-                Log.i(TAG, "[Chat Diagnostic] Provider: GEMINI (LIVE) | Model: $defaultModelName | FallbackUsed: false | CloudLatency: ${cloudLatency}ms | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
-                val parsed = AIResponseParser.parseChatResponse(responseText, request.userPrompt, request.phase)
+                Log.i(TAG, "[Chat Diagnostic] Intent: ${intent.name} | Provider: GEMINI (LIVE) | Model: $defaultModelName | FallbackUsed: false | CloudLatency: ${cloudLatency}ms | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
+                val parsed = AIResponseParser.parseChatResponse(responseText, request.userPrompt, request.phase, intent)
                 parsed.copy(
                     provider = "firebase-gemini",
                     model = defaultModelName,
@@ -211,7 +227,7 @@ class GeminiProvider(
                     fallbackReason = null
                 )
             } else {
-                Log.w(TAG, "[Chat Diagnostic] Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: TIMEOUT | CloudLatency: ${cloudLatency}ms | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
+                Log.w(TAG, "[Chat Diagnostic] Intent: ${intent.name} | Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: TIMEOUT | CloudLatency: ${cloudLatency}ms | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
                 val mockResponse = fallbackProvider.chat(request)
                 mockResponse.copy(
                     provider = "mock",
@@ -223,7 +239,7 @@ class GeminiProvider(
         } catch (e: Throwable) {
             val totalLatency = System.currentTimeMillis() - totalStartTime
             val classified = FirebaseConfigDetector.classifyError(e)
-            Log.e(TAG, "[Chat Diagnostic] Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: ${classified.name} | Error: ${e.javaClass.simpleName}: ${e.message} | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
+            Log.e(TAG, "[Chat Diagnostic] Intent: ${intent.name} | Provider: MOCK (FALLBACK) | Model: $defaultModelName | FallbackUsed: true | FallbackReason: ${classified.name} | Error: ${e.javaClass.simpleName}: ${e.message} | TotalLatency: ${totalLatency}ms | Query: ${request.userPrompt.take(50)}")
             val mockResponse = fallbackProvider.chat(request)
             mockResponse.copy(
                 provider = "mock",

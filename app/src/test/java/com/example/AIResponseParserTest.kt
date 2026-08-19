@@ -29,7 +29,12 @@ class AIResponseParserTest {
             ```
         """.trimIndent()
 
-        val response = AIResponseParser.parseChatResponse(rawJson, "Assess project status", "ANALYZE")
+        val response = AIResponseParser.parseChatResponse(
+            rawJson,
+            "Assess project status",
+            "ANALYZE",
+            com.example.core.ai.BlackBeltIntent.ANALYZE
+        )
         assertNotNull(response.structuredAnalysis)
         assertEquals("complete", response.structuredAnalysis!!.status)
         assertEquals(2, response.structuredAnalysis!!.facts.size)
@@ -45,6 +50,33 @@ class AIResponseParserTest {
         val recItems = response.evidenceItems.filter { it.classification == EvidenceClassification.RECOMMENDATION }
         assertEquals(1, recItems.size)
         assertEquals("Initiate 7-day morning test block", recItems[0].text)
+
+        assertTrue(response.content.contains("### Six Sigma Black Belt Assessment"))
+        assertTrue(response.content.contains("**Phase Gate:** ANALYZE"))
+    }
+
+    @Test
+    fun testParseGeneralCoachingResponseNaturalFormatting() {
+        val generalJson = """
+            {
+              "status": "complete",
+              "answer": "4",
+              "facts": ["2 + 2 = 4"],
+              "recommendations": [],
+              "confidence": 1.0
+            }
+        """.trimIndent()
+
+        val response = AIResponseParser.parseChatResponse(
+            generalJson,
+            "What is 2 + 2?",
+            "GENERAL",
+            com.example.core.ai.BlackBeltIntent.GENERAL_COACHING
+        )
+
+        assertTrue(response.content.contains("4"))
+        assertFalse(response.content.contains("### Six Sigma Black Belt Assessment"))
+        assertFalse(response.content.contains("**Phase Gate:**"))
     }
 
     @Test
@@ -56,7 +88,12 @@ class AIResponseParserTest {
             RECOMMENDATION: Establish a 10 PM phone curfew.
         """.trimIndent()
 
-        val response = AIResponseParser.parseChatResponse(rawText, "How to improve?", "IMPROVE")
+        val response = AIResponseParser.parseChatResponse(
+            rawText,
+            "How to improve?",
+            "IMPROVE",
+            com.example.core.ai.BlackBeltIntent.EVALUATE_EXPERIMENT
+        )
         assertNotNull(response.structuredAnalysis)
         assertEquals(1, response.structuredAnalysis!!.facts.size)
         assertEquals(1, response.structuredAnalysis!!.inferences.size)

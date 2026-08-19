@@ -23,10 +23,16 @@ object AIResponseParser {
         return trimmed
     }
 
-    fun parseChatResponse(raw: String, userQuery: String, phase: String): AIResponse {
+    fun parseChatResponse(
+        raw: String,
+        userQuery: String,
+        phase: String,
+        intent: BlackBeltIntent = BlackBeltIntent.GENERAL_COACHING
+    ): AIResponse {
         val cleaned = cleanJsonMarkdown(raw)
         return try {
             val json = JSONObject(cleaned)
+            val answer = json.optString("answer", "").trim()
             val status = json.optString("status", "complete")
             val facts = jsonArrayToStringList(json.optJSONArray("facts"))
             val inferences = jsonArrayToStringList(json.optJSONArray("inferences"))
@@ -53,7 +59,16 @@ object AIResponseParser {
                 nextAction = nextAction
             )
 
-            val narrative = buildNarrativeFromStructured(phase, structured)
+            val narrative = if (intent == BlackBeltIntent.GENERAL_COACHING) {
+                when {
+                    answer.isNotBlank() -> answer
+                    facts.isNotEmpty() && inferences.isEmpty() && hypotheses.isEmpty() && recommendations.isEmpty() -> facts.joinToString("\n")
+                    else -> buildGeneralNarrative(structured)
+                }
+            } else {
+                buildNarrativeFromStructured(phase, structured)
+            }
+
             AIResponse(
                 content = SafetyGuardian.attachStandardDisclaimer(narrative),
                 evidenceItems = evidenceItems,
@@ -61,11 +76,27 @@ object AIResponseParser {
             )
         } catch (e: Exception) {
             // Malformed JSON fallback - build resilient response from raw text
-            parseUnstructuredFallback(raw, phase)
+            parseUnstructuredFallback(raw, phase, intent)
         }
     }
 
-    private fun parseUnstructuredFallback(raw: String, phase: String): AIResponse {
+    private fun parseUnstructuredFallback(
+        raw: String,
+        phase: String,
+        intent: BlackBeltIntent = BlackBeltIntent.GENERAL_COACHING
+    ): AIResponse {
+        if (intent == BlackBeltIntent.GENERAL_COACHING) {
+            return AIResponse(
+                content = SafetyGuardian.attachStandardDisclaimer(raw.trim()),
+                evidenceItems = emptyList(),
+                structuredAnalysis = StructuredAIAnalysis(
+                    status = "complete",
+                    facts = listOf(raw.trim()),
+                    confidence = 0.85
+                )
+            )
+        }
+
         val lines = raw.lines().filter { it.isNotBlank() }
         val facts = mutableListOf<String>()
         val inferences = mutableListOf<String>()
@@ -125,6 +156,26 @@ object AIResponseParser {
             evidenceItems = evidenceItems,
             structuredAnalysis = structured
         )
+    }
+
+    private fun buildGeneralNarrative(structured: StructuredAIAnalysis): String {
+        val lines = mutableListOf<String>()
+        if (structured.facts.isNotEmpty()) {
+            lines.add(structured.facts.joinToString("\n"))
+        }
+        if (structured.inferences.isNotEmpty()) {
+            lines.add(structured.inferences.joinToString("\n"))
+        }
+        if (structured.hypotheses.isNotEmpty()) {
+            lines.add(structured.hypotheses.joinToString("\n"))
+        }
+        if (structured.recommendations.isNotEmpty()) {
+            lines.add(structured.recommendations.joinToString("\n"))
+        }
+        if (structured.nextAction.isNotBlank() && !structured.recommendations.contains(structured.nextAction)) {
+            lines.add("Next step: ${structured.nextAction}")
+        }
+        return lines.joinToString("\n\n").ifBlank { "I'm here to help." }
     }
 
     private fun buildNarrativeFromStructured(phase: String, structured: StructuredAIAnalysis): String {

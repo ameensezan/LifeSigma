@@ -73,6 +73,8 @@ object FirebaseConfigDetector {
         val type = throwable.javaClass.simpleName.lowercase()
 
         return when {
+            msg.contains("resource exhausted") || msg.contains("429") || msg.contains("quota") || msg.contains("rate limit") || type.contains("quota") ->
+                CloudErrorCategory.RATE_LIMIT
             msg.contains("google-services.json") || msg.contains("not initialized") || msg.contains("unconfigured") ->
                 CloudErrorCategory.FIREBASE_UNCONFIGURED
             msg.contains("appcheck") || msg.contains("app-check") || msg.contains("attestation") || type.contains("appcheck") ->
@@ -81,10 +83,8 @@ object FirebaseConfigDetector {
                 CloudErrorCategory.AUTHENTICATION_ERROR
             msg.contains("permission") || msg.contains("403") || msg.contains("denied") ->
                 CloudErrorCategory.PERMISSION_ERROR
-            msg.contains("not found") || msg.contains("404") || msg.contains("model") ->
+            msg.contains("not found") || msg.contains("404") || msg.contains("model_not_found") ->
                 CloudErrorCategory.MODEL_NOT_FOUND
-            msg.contains("resource exhausted") || msg.contains("429") || msg.contains("quota") || msg.contains("rate limit") ->
-                CloudErrorCategory.RATE_LIMIT
             msg.contains("timeout") || type.contains("timeout") || type.contains("timeoutexception") ->
                 CloudErrorCategory.TIMEOUT
             msg.contains("network") || msg.contains("unknownhost") || msg.contains("connect") || type.contains("ioexception") ->
