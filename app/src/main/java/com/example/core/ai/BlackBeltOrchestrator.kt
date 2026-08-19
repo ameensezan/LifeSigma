@@ -55,17 +55,13 @@ object BlackBeltOrchestrator {
             return if (context.activeExperimentHypothesis != null) BlackBeltIntent.EVALUATE_EXPERIMENT else BlackBeltIntent.DESIGN_EXPERIMENT
         }
 
-        // 2. Explicit project-related / telemetry coaching language
-        val isProjectSpecificQuery = q.contains("my project") || q.contains("my goal") || q.contains("my metric") ||
-                q.contains("my data") || q.contains("my log") || q.contains("my check-in") || q.contains("my routine") ||
-                q.contains("my habit") || q.contains("my energy") || q.contains("my bedtime") || q.contains("my progress") ||
-                q.contains("morning energy") || q.contains("fluctuate") || q.contains("improve my") ||
-                q.contains("proceed") || q.contains("how are we doing") || q.contains("what does the data say") ||
-                q.contains("process state") || q.contains("next step in project") ||
-                (context.projectTitle.isNotBlank() && q.contains(context.projectTitle.lowercase())) ||
-                (context.ctqRequirement.isNotBlank() && q.contains(context.ctqRequirement.lowercase()))
+        // 2. Explicit general override (facts, math, jokes, greetings, or explicit 'in general' scope)
+        if (isExplicitGeneralQuery(q)) {
+            return BlackBeltIntent.GENERAL_COACHING
+        }
 
-        if (isProjectSpecificQuery) {
+        // 3. Project-specific or ambiguous guidance queries (with active project)
+        if (hasActiveProject(context) && (isProjectSpecificQuery(q, context) || isAmbiguousGuidanceQuery(q))) {
             return when (context.phase.uppercase()) {
                 "DEFINE" -> BlackBeltIntent.DEFINE_CTQ
                 "MEASURE" -> BlackBeltIntent.MEASURE
@@ -76,8 +72,66 @@ object BlackBeltOrchestrator {
             }
         }
 
-        // 3. General conversational, factual, mathematical, or general coaching query
+        // 4. General fallback (unmatched, ambiguous without active project, or general coaching)
         return BlackBeltIntent.GENERAL_COACHING
+    }
+
+    private fun isExplicitGeneralQuery(q: String): Boolean {
+        // Explicit general scope overrides or unrelated everyday domains
+        if (q.contains("in general") || q.contains("generally") || q.contains("outside my project") ||
+            q.contains("outside of my project") || q.contains("unrelated") || q.contains("random question") ||
+            q.contains("vacation") || q.contains("holiday") || q.contains("movie") || q.contains("recipe") ||
+            q.contains("news") || q.contains("weather")) {
+            return true
+        }
+
+        // Factual, mathematical, trivia, greetings, or humor queries
+        if (q.contains("2 + 2") || q.contains("2+2") || q.contains("capital of") || q.contains("photosynthesis") ||
+            q.contains("joke") || q.contains("hello") || q.contains("good morning") || q.contains("good afternoon") ||
+            q.contains("good evening") || q.contains("hi aashan") || q.contains("hey aashan") ||
+            q.contains("who are you") || q.contains("what can you do") || q.contains("weather in") ||
+            q.contains("what is the weather")) {
+            return true
+        }
+
+        return false
+    }
+
+    private fun isProjectSpecificQuery(q: String, context: MinimalProjectContext): Boolean {
+        return q.contains("my project") || q.contains("the project") || q.contains("in project") ||
+                q.contains("with the project") || q.contains("with my project") ||
+                q.contains("my goal") || q.contains("the goal") || q.contains("my metric") ||
+                q.contains("my data") || q.contains("my log") || q.contains("my check-in") || q.contains("my check in") ||
+                q.contains("my routine") || q.contains("my habit") || q.contains("my energy") ||
+                q.contains("my bedtime") || q.contains("my progress") || q.contains("morning energy") ||
+                q.contains("fluctuate") || q.contains("improve my") || q.contains("process state") ||
+                (context.projectTitle.isNotBlank() && q.contains(context.projectTitle.lowercase())) ||
+                (context.ctqRequirement.isNotBlank() && q.contains(context.ctqRequirement.lowercase()))
+    }
+
+    private fun isAmbiguousGuidanceQuery(q: String): Boolean {
+        val clean = q.removeSuffix("?").removeSuffix(".").trim()
+        return clean == "what should i do next" ||
+                clean == "what to do next" ||
+                clean == "what should i do" ||
+                clean == "what should i focus on" ||
+                clean == "what to focus on" ||
+                clean == "what do you recommend" ||
+                clean == "what do you suggest" ||
+                clean == "what should i change" ||
+                clean == "what should i try" ||
+                clean == "where do i start" ||
+                clean == "where should i start" ||
+                clean == "is this working" ||
+                clean == "how should i proceed" ||
+                clean == "how to proceed" ||
+                clean == "what's next" ||
+                clean == "whats next" ||
+                clean == "next step"
+    }
+
+    private fun hasActiveProject(context: MinimalProjectContext): Boolean {
+        return context.projectId > 0L && context.phase.isNotBlank() && !context.phase.equals("GENERAL", ignoreCase = true)
     }
 
     /**

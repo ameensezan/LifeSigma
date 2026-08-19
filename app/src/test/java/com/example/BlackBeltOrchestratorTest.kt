@@ -66,26 +66,26 @@ class BlackBeltOrchestratorTest {
     @Test
     fun testDMAICPhaseFallbackClassification() {
         val defineContext = baseContext.copy(phase = "DEFINE")
-        assertEquals(BlackBeltIntent.DEFINE_CTQ, BlackBeltOrchestrator.classifyIntent("Help me proceed", defineContext))
+        assertEquals(BlackBeltIntent.DEFINE_CTQ, BlackBeltOrchestrator.classifyIntent("How should I proceed?", defineContext))
 
         val measureContext = baseContext.copy(phase = "MEASURE")
-        assertEquals(BlackBeltIntent.MEASURE, BlackBeltOrchestrator.classifyIntent("How are we doing?", measureContext))
+        assertEquals(BlackBeltIntent.MEASURE, BlackBeltOrchestrator.classifyIntent("How are we doing with the project?", measureContext))
 
         val analyzeContext = baseContext.copy(phase = "ANALYZE")
-        assertEquals(BlackBeltIntent.ANALYZE, BlackBeltOrchestrator.classifyIntent("What does the data say?", analyzeContext))
+        assertEquals(BlackBeltIntent.ANALYZE, BlackBeltOrchestrator.classifyIntent("What does my data say?", analyzeContext))
 
         val controlContext = baseContext.copy(phase = "CONTROL")
         assertEquals(BlackBeltIntent.CONTROL, BlackBeltOrchestrator.classifyIntent("Check process state", controlContext))
     }
 
     @Test
-    fun testGeneralQueryIntentRouting() {
+    fun testCategoryAGeneralQueriesAndOverrides() {
         val improveContextWithExperiment = baseContext.copy(
             phase = "IMPROVE",
             activeExperimentHypothesis = "Dock phone outside bedroom at 10:00 PM"
         )
 
-        // General queries must route to GENERAL_COACHING even when active project is in IMPROVE phase
+        // General questions must route to GENERAL_COACHING even when active project is in IMPROVE phase
         assertEquals(
             BlackBeltIntent.GENERAL_COACHING,
             BlackBeltOrchestrator.classifyIntent("What is 2 + 2?", improveContextWithExperiment)
@@ -98,50 +98,115 @@ class BlackBeltOrchestratorTest {
 
         assertEquals(
             BlackBeltIntent.GENERAL_COACHING,
-            BlackBeltOrchestrator.classifyIntent("Explain photosynthesis.", improveContextWithExperiment)
-        )
-
-        assertEquals(
-            BlackBeltIntent.GENERAL_COACHING,
-            BlackBeltOrchestrator.classifyIntent("Hello", improveContextWithExperiment)
-        )
-
-        assertEquals(
-            BlackBeltIntent.GENERAL_COACHING,
-            BlackBeltOrchestrator.classifyIntent("Good morning", improveContextWithExperiment)
+            BlackBeltOrchestrator.classifyIntent("What should I do next in general?", improveContextWithExperiment)
         )
 
         assertEquals(
             BlackBeltIntent.GENERAL_COACHING,
             BlackBeltOrchestrator.classifyIntent("Tell me a joke.", improveContextWithExperiment)
         )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("Explain photosynthesis.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("Hello Aashan", improveContextWithExperiment)
+        )
     }
 
     @Test
-    fun testExplicitDMAICQueries() {
+    fun testCategoryBAmbiguousQueriesWithActiveProject() {
+        val improveWithExperiment = baseContext.copy(
+            phase = "IMPROVE",
+            activeExperimentHypothesis = "Dock phone outside bedroom at 10:00 PM"
+        )
+        val improveWithoutExperiment = baseContext.copy(
+            phase = "IMPROVE",
+            activeExperimentHypothesis = null
+        )
+        val measureContext = baseContext.copy(phase = "MEASURE")
+        val analyzeContext = baseContext.copy(phase = "ANALYZE")
+        val defineContext = baseContext.copy(phase = "DEFINE")
+        val controlContext = baseContext.copy(phase = "CONTROL")
+
+        // Ambiguous next action in IMPROVE with active experiment -> EVALUATE_EXPERIMENT
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("What should I do next?", improveWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("Is this working?", improveWithExperiment)
+        )
+
+        // Ambiguous next action in IMPROVE without experiment -> DESIGN_EXPERIMENT
+        assertEquals(
+            BlackBeltIntent.DESIGN_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("What should I do next?", improveWithoutExperiment)
+        )
+
+        // Ambiguous focus in MEASURE -> MEASURE
+        assertEquals(
+            BlackBeltIntent.MEASURE,
+            BlackBeltOrchestrator.classifyIntent("What should I focus on?", measureContext)
+        )
+
+        // Ambiguous recommendation in ANALYZE -> ANALYZE
+        assertEquals(
+            BlackBeltIntent.ANALYZE,
+            BlackBeltOrchestrator.classifyIntent("What do you recommend?", analyzeContext)
+        )
+
+        // Ambiguous proceed in DEFINE -> DEFINE_CTQ
+        assertEquals(
+            BlackBeltIntent.DEFINE_CTQ,
+            BlackBeltOrchestrator.classifyIntent("How should I proceed?", defineContext)
+        )
+
+        // Ambiguous proceed in CONTROL -> CONTROL
+        assertEquals(
+            BlackBeltIntent.CONTROL,
+            BlackBeltOrchestrator.classifyIntent("How should I proceed?", controlContext)
+        )
+    }
+
+    @Test
+    fun testCategoryCAmbiguousQueriesWithoutActiveProject() {
+        val inactiveContext = baseContext.copy(
+            projectId = 0,
+            projectTitle = "Personal Continuous Improvement Console",
+            phase = "GENERAL"
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("What should I do next?", inactiveContext)
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("What should I focus on?", inactiveContext)
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("How should I proceed?", inactiveContext)
+        )
+    }
+
+    @Test
+    fun testCategoryDExplicitDMAICQueries() {
         val improveContextWithExperiment = baseContext.copy(
             phase = "IMPROVE",
             activeExperimentHypothesis = "Dock phone outside bedroom at 10:00 PM"
         )
 
         assertEquals(
-            BlackBeltIntent.EVALUATE_EXPERIMENT,
-            BlackBeltOrchestrator.classifyIntent("Analyze my experiment.", improveContextWithExperiment)
-        )
-
-        assertEquals(
-            BlackBeltIntent.EVALUATE_EXPERIMENT,
-            BlackBeltOrchestrator.classifyIntent("Evaluate whether the intervention worked.", improveContextWithExperiment)
-        )
-
-        assertEquals(
-            BlackBeltIntent.DEFINE_CTQ,
-            BlackBeltOrchestrator.classifyIntent("Generate a CTQ for morning energy.", improveContextWithExperiment)
-        )
-
-        assertEquals(
             BlackBeltIntent.ROOT_CAUSE,
-            BlackBeltOrchestrator.classifyIntent("Perform root cause analysis.", improveContextWithExperiment)
+            BlackBeltOrchestrator.classifyIntent("Find the root cause.", improveContextWithExperiment)
         )
 
         assertEquals(
@@ -158,20 +223,93 @@ class BlackBeltOrchestratorTest {
             BlackBeltIntent.WEEKLY_REVIEW,
             BlackBeltOrchestrator.classifyIntent("Review my weekly results.", improveContextWithExperiment)
         )
+
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("Analyze my experiment.", improveContextWithExperiment)
+        )
+
+        assertEquals(
+            BlackBeltIntent.DEFINE_CTQ,
+            BlackBeltOrchestrator.classifyIntent("Generate a CTQ for morning energy.", improveContextWithExperiment)
+        )
     }
 
     @Test
-    fun testGeneralCoachingPromptMinimization() {
+    fun testCategoryERegressionPhase4A() {
+        val improveContextWithExperiment = baseContext.copy(
+            phase = "IMPROVE",
+            activeExperimentHypothesis = "Dock phone outside bedroom at 10:00 PM"
+        )
+
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("What is 2 + 2?", improveContextWithExperiment)
+        )
+
         val prompt = BlackBeltOrchestrator.assembleIntentPrompt(
             BlackBeltIntent.GENERAL_COACHING,
             "What is 2 + 2?",
-            baseContext
+            improveContextWithExperiment
         )
 
         assertEquals("User Query: What is 2 + 2?", prompt)
         assertFalse(prompt.contains("Daily Deep Work"))
         assertFalse(prompt.contains("Identified Friction Drivers"))
         assertFalse(prompt.contains("Intent: GENERAL_COACHING"))
+    }
+
+    @Test
+    fun testCategoryFFalsePositivePrevention() {
+        val improveContextWithExperiment = baseContext.copy(
+            projectTitle = "Morning Routine Energy Optimization",
+            phase = "IMPROVE",
+            activeExperimentHypothesis = "Dock phone outside bedroom at 10:00 PM and read for 15 min"
+        )
+
+        // Ambiguous questions that mention project/experiment remain project-scoped
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("What should I do next in my project?", improveContextWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("What should I do next to improve my morning energy?", improveContextWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("How should I proceed with my experiment?", improveContextWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("How are we doing with the project?", improveContextWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("What does the data say about my experiment?", improveContextWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.EVALUATE_EXPERIMENT,
+            BlackBeltOrchestrator.classifyIntent("What's next in my project?", improveContextWithExperiment)
+        )
+
+        // Unrelated objects or overly broad phrases must NOT assume project context
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("How should I proceed with my vacation?", improveContextWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("How are we doing?", improveContextWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("What does the data say about this news?", improveContextWithExperiment)
+        )
+        assertEquals(
+            BlackBeltIntent.GENERAL_COACHING,
+            BlackBeltOrchestrator.classifyIntent("What's next for my vacation?", improveContextWithExperiment)
+        )
     }
 
     @Test
