@@ -27,6 +27,9 @@ class LifeSigmaRepository(
     private val fmeaDao = database.fmeaDao()
     private val controlPlanDao = database.controlPlanDao()
     private val insightDao = database.insightDao()
+    private val coachingDao = database.coachingDao()
+
+    val coachingRepository: CoachingRepository = CoachingRepository(coachingDao)
 
     // Reactive Streams
     val userFlow: Flow<UserEntity?> = userDao.getUser()
@@ -47,7 +50,9 @@ class LifeSigmaRepository(
 
     // Project Details
     fun getProjectFlow(id: Long): Flow<ProjectEntity?> = projectDao.getProjectByIdFlow(id)
+    suspend fun getProject(id: Long): ProjectEntity? = projectDao.getProjectById(id)
     fun getCTQForProject(projectId: Long): Flow<CTQEntity?> = ctqDao.getCTQForProjectFlow(projectId)
+    suspend fun getCTQ(projectId: Long): CTQEntity? = ctqDao.getCTQForProject(projectId)
     fun getObservationsForProject(projectId: Long): Flow<List<ObservationEntity>> = observationDao.getObservationsForProject(projectId)
     fun getDriversForProject(projectId: Long): Flow<List<DriverEntity>> = driverDao.getDriversForProject(projectId)
     fun getExperimentsForProject(projectId: Long): Flow<List<ExperimentEntity>> = experimentDao.getExperimentsForProject(projectId)

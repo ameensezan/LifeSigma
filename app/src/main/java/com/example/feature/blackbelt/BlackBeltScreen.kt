@@ -233,7 +233,12 @@ fun BlackBeltScreen(
                 if (msg.sender == "USER") {
                     UserChatBubble(text = msg.text)
                 } else {
-                    BlackBeltResponseCard(msg = msg)
+                    BlackBeltResponseCard(
+                        msg = msg,
+                        onAcceptIntervention = { rec -> viewModel.acceptIntervention(msg.id, rec) },
+                        onModifyIntervention = { rec -> viewModel.modifyIntervention(msg.id, rec) },
+                        onDeclineIntervention = { rec -> viewModel.declineIntervention(msg.id, rec) }
+                    )
                 }
             }
 
@@ -283,7 +288,12 @@ fun UserChatBubble(text: String) {
 }
 
 @Composable
-fun BlackBeltResponseCard(msg: ChatMessage) {
+fun BlackBeltResponseCard(
+    msg: ChatMessage,
+    onAcceptIntervention: (com.example.core.coaching.InterventionRecommendation) -> Unit = {},
+    onModifyIntervention: (com.example.core.coaching.InterventionRecommendation) -> Unit = {},
+    onDeclineIntervention: (com.example.core.coaching.InterventionRecommendation) -> Unit = {}
+) {
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
@@ -352,6 +362,17 @@ fun BlackBeltResponseCard(msg: ChatMessage) {
                 style = MaterialTheme.typography.bodyMedium
             )
 
+            // Structured Coaching Intervention Card (if offered)
+            msg.candidateIntervention?.let { recommendation ->
+                CoachingInterventionCard(
+                    recommendation = recommendation,
+                    decisionStatus = msg.interventionDecisionStatus ?: "OFFERED",
+                    onAccept = { onAcceptIntervention(recommendation) },
+                    onModify = { modified -> onModifyIntervention(modified) },
+                    onDecline = { onDeclineIntervention(recommendation) }
+                )
+            }
+
             // Evidence items breakdown if available
             val items = msg.aiResponse?.evidenceItems
             if (!items.isNullOrEmpty()) {
@@ -371,6 +392,7 @@ fun BlackBeltResponseCard(msg: ChatMessage) {
         }
     }
 }
+
 
 @Composable
 fun EvidenceItemCard(item: EvidenceItem) {

@@ -146,4 +146,76 @@ class LifeSigmaDatabaseTest {
         assertEquals(336, items[0].rpn)
         assertEquals("Charge phone in living room", items[0].recommendedAction)
     }
+
+    @Test
+    fun insertAndQueryCoachingEntities() = runBlocking {
+        val coachingDao = db.coachingDao()
+        val intervention = CoachingInterventionEntity(
+            id = 1,
+            projectId = 1,
+            techniqueId = "BEHAVIORAL_ACTIVATION",
+            category = "MOMENTUM_ACTIVATION",
+            title = "Morning Stretch",
+            protocol = "Do 3 stretches after alarm",
+            targetMetric = "Energy",
+            durationDays = 7,
+            status = "ACTIVE"
+        )
+        coachingDao.insertIntervention(intervention)
+
+        val retrieved = coachingDao.getInterventionById(1)
+        assertNotNull(retrieved)
+        assertEquals("BEHAVIORAL_ACTIVATION", retrieved?.techniqueId)
+        assertEquals("ACTIVE", retrieved?.status)
+
+        val event = CoachingEventEntity(
+            id = 1,
+            interventionId = 1,
+            eventType = "EXECUTED",
+            numericPayload = 7.5,
+            sanitizedReflection = "Good stretch"
+        )
+        coachingDao.insertEvent(event)
+
+        val events = coachingDao.getEventsForIntervention(1)
+        assertEquals(1, events.size)
+        assertEquals("EXECUTED", events[0].eventType)
+        assertEquals(7.5, events[0].numericPayload ?: 0.0, 0.01)
+
+        val preferences = CoachingPreferenceEntity(
+            id = 1,
+            telemetryConsentGranted = true,
+            coachingEnabled = true,
+            coachingStyle = "SOCRATIC"
+        )
+        coachingDao.upsertPreferences(preferences)
+
+        val retrievedPref = coachingDao.getPreferences()
+        assertNotNull(retrievedPref)
+        assertTrue(retrievedPref?.telemetryConsentGranted == true)
+        assertEquals("SOCRATIC", retrievedPref?.coachingStyle)
+    }
+
+    @Test
+    fun testMigration1To2Execution() {
+        val dbHelper = db.openHelper.writableDatabase
+        // Verify migration executes without error on writable database
+        LifeSigmaDatabase.MIGRATION_1_2.migrate(dbHelper)
+
+        // Verify tables exist and can be queried
+        val cursorInterventions = dbHelper.query("SELECT count(*) FROM coaching_interventions")
+        cursorInterventions.moveToFirst()
+        assertEquals(0, cursorInterventions.getInt(0))
+        cursorInterventions.close()
+
+        val cursorEvents = dbHelper.query("SELECT count(*) FROM coaching_events")
+        cursorEvents.moveToFirst()
+        assertEquals(0, cursorEvents.getInt(0))
+        cursorEvents.close()
+
+        val cursorPreferences = dbHelper.query("SELECT count(*) FROM coaching_preferences")
+        cursorPreferences.moveToFirst()
+        assertTrue(cursorPreferences.getInt(0) >= 0)
+        cursorPreferences.close()
+    }
 }
